@@ -13,7 +13,8 @@ Este proyecto analiza la historia evolutiva, diversidad de linajes y dinámica d
 
 A partir de un conjunto curado de $828$ genomas completos (región codificante ORF) geocodificados, se implementa un flujo de trabajo bioinformático reproducible que combina **submuestreo espacio-temporalmente balanceado (PAST)**, alineamiento múltiple con **MAFFT** e inferencia filogenética de Máxima Verosimilitud enraizada con **IQ-TREE**, permitiendo reconstruir las rutas de introducción y expansión de los linajes circulantes (`3III_B.3.1`, `3III_B.3.2` y `3III_C.1`).
 
----
+---DENV3_2020_2025.png
+
 
 ## Hipótesis
 
