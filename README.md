@@ -84,8 +84,6 @@ El pipeline ejecuta los siguientes pasos secuenciales:
 4. **Reconstrucción Filogenética ML (IQ-TREE):** Evaluación de modelos evolutivos mediante **ModelFinder** (`-m MFP`), cálculo de soporte con $1,000$ réplicas de *Ultrafast Bootstrap* (`-bb 1000`) y *SH-aLRT* (`-alrt 1000`), y enraizamiento directo (`-o`).
 5. **Anotación Filogeográfica (R + iTOL):** Generación de archivos `DATASET_COLORSTRIP` y `TREE_COLORS` para mapear países y linajes sobre la topología final.
 
-<img width="3150" height="1673" alt="DENGUE virus-3" src="https://github.com/user-attachments/assets/01d2c5f6-0b8c-4d3e-99fd-f20f1a31a53f" />
-
 
 
 
