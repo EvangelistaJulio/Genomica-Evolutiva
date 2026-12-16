@@ -74,15 +74,16 @@ El flujo de trabajo integra herramientas de línea de comandos en entorno **Unix
 
 ---
 
-## Flujo de Trabajo (Workflow)
+## Flujo de trabajo
 
-El pipeline ejecuta los siguientes pasos secuenciales:
-
-1. **Curaduría y Geocodificación (R):** Filtrado de secuencias completas con metadatos válidos ($n = 828$) y conversión de localidades administrativas a coordenadas geográficas (`lat`, `lon`) usando **Photon** y **ArcGIS**.
-2. **Submuestreo Espacio-Temporal Balanceado (R — PAST):** Aplicación del muestreo cúbico (*LCUBE*) para extraer $200$ secuencias representativas sin sesgo geográfico ni temporal, estandarizando las cabeceras en formato `EPI_ISL_ID_DENV3_Linaje_Pais_Localidad_Fecha`.
-3. **Incorporación de Outgroup y Alineamiento (Bash + MAFFT):** Unión de las $200$ secuencias sudamericanas con la referencia `NC_001475.2` y alineamiento múltiple automático.
-4. **Reconstrucción Filogenética ML (IQ-TREE):** Evaluación de modelos evolutivos mediante **ModelFinder** (`-m MFP`), cálculo de soporte con $1,000$ réplicas de *Ultrafast Bootstrap* (`-bb 1000`) y *SH-aLRT* (`-alrt 1000`), y enraizamiento directo (`-o`).
-5. **Anotación Filogeográfica (R + iTOL):** Generación de archivos `DATASET_COLORSTRIP` y `TREE_COLORS` para mapear países y linajes sobre la topología final.
+```text
+Genomas completos DENV-3 (GISAID, n = 828)
+  ↳ 1. Curaduría y Geocodificación en R (Photon + ArcGIS → lat, lon)
+      ↳ 2. Submuestreo Espacio-Temporal Balanceado en R — PAST (LCUBE → n = 200)
+          ↳ 3. Incorporación de Outgroup (NC_001475.2) y Alineamiento (Bash + MAFFT)
+              ├─ 4. Reconstrucción Filogenética ML (IQ-TREE: -m MFP, -bb 1000, -alrt 1000, -o)
+              └─ 5. Anotación Filogeográfica (R + iTOL: DATASET_COLORSTRIP y TREE_COLORS)
+```
 
 
 <p align="center">
