@@ -73,8 +73,9 @@ El flujo de trabajo integra herramientas de línea de comandos en entorno **Unix
 * **iTOL** (`https://itol.embl.de/`): Visualización interactiva, ordenamiento de ramas (*ladderize*) y anotación mediante anillos concéntricos de país y linaje.
 
 ---
+
 <p align="center">
-  <img src="https://raw.githubusercontent.com/EvangelistaJulio/Genomica-Evolutiva/main/curacion_datos.jpg" alt="Flujo de descarga y curación de datos" width="900">
+  <img src="https://raw.githubusercontent.com/EvangelistaJulio/Genomica-Evolutiva/main/QC.png" alt="Flujo de descarga y curación de datos (Control de Calidad)" width="900">
 </p>
 
 
