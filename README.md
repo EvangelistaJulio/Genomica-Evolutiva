@@ -85,6 +85,10 @@ El pipeline ejecuta los siguientes pasos secuenciales:
 5. **Anotación Filogeográfica (R + iTOL):** Generación de archivos `DATASET_COLORSTRIP` y `TREE_COLORS` para mapear países y linajes sobre la topología final.
 
 
+<p align="center">
+  <img src="https://raw.githubusercontent.com/EvangelistaJulio/Genomica-Evolutiva/main/curacion_datos.png" alt="Flujo de descarga y curación de datos DENV-3" width="900">
+</p>
+
 
 <img width="1890" height="1004" alt="DENGUE virus-3" src="https://github.com/user-attachments/assets/0971a0a1-a4e4-44e5-9f17-5d0acecc8128" />
 
