@@ -46,3 +46,159 @@ meta_geocoded <- meta_clean %>%
 
 write_csv(meta_geocoded, "Metadata_DENV3_geocoded_828_filtrado.csv")
 cat("Registros geocodificados exportados:", nrow(meta_geocoded), "\n")
+
+
+# ==============================================================================
+# Script 02: Submuestreo Balanceado Espacio-Temporal (PAST / LCUBE)
+# ==============================================================================
+library(tidyverse)
+library(BalancedSampling)
+library(ape)
+
+# 1. Cargar metadatos geocodificados (n = 828)
+df <- read_csv("Metadata_DENV3_geocoded_828_filtrado.csv") %>%
+  mutate(
+    Date_num = as.numeric(as.Date(`Collection date`)),
+    # Probabilidades de inclusión uniformes para n = 200
+    pik = rep(200 / n(), n())
+  ) %>%
+  filter(!is.na(Date_num))
+
+# Recalcular probabilidades exactas para n = 200
+n_target <- 200
+df$pik <- rep(n_target / nrow(df), nrow(df))
+
+# 2. Matriz de variables de balanceo (Latitud, Longitud, Fecha)
+X_balance <- scale(as.matrix(df[, c("lat", "lon", "Date_num")]))
+
+# 3. Ejecutar muestreo cúbico LCUBE (reproducible con semilla fija)
+set.seed(2025)
+muestra_idx <- lcube(df$pik, X_balance, as.matrix(df[, c("lat", "lon")]))
+df_past <- df[muestra_idx == 1, ]
+
+# 4. Estandarizar IDs para filogenia e iTOL: EPI_ISL_ID_DENV3_Linaje_Pais_Loc_Fecha
+df_past <- df_past %>%
+  mutate(
+    Clean_ID = paste(
+      gsub(" ", "_", `Accession ID`),
+      "DENV3",
+      gsub(" ", "_", Lineage),
+      gsub(" ", "", Country),
+      gsub(" ", "", coalesce(Division, "")),
+      `Collection date`,
+      sep = "_"
+    ) %>% gsub("__+", "_", .)
+  )
+
+write_csv(df_past, "DENV3_PAST_ready.csv")
+
+# 5. Filtrar y renombrar secuencias FASTA correspondientes
+seqs <- read.FASTA("gisaid_denv3_sequences.fasta")
+names(seqs) <- str_extract(names(seqs), "EPI_ISL_[0-9]+")
+
+seqs_sub <- seqs[df_past$`Accession ID`]
+names(seqs_sub) <- df_past$Clean_ID
+
+write.FASTA(seqs_sub, "DENV3_submuestra_PAST_200.fasta")
+cat("Submuestra PAST exportada:", length(seqs_sub), "secuencias\n")
+
+#!/usr/bin/env bash
+# ==============================================================================
+# Script 03: Alineamiento múltiple (MAFFT) e Inferencia Filogenética ML (IQ-TREE)
+# ==============================================================================
+set -euo pipefail
+
+SUBMUESTRA="DENV3_submuestra_PAST_200.fasta"
+REF_FASTA="DENV3_ref_NC_001475.fasta"
+COMBINED="DENV3_PAST_200_con_ref.fasta"
+ALIGNED="DENV3_PAST_200_con_ref_aln.fasta"
+PREFIX="DENV3_PAST_200_ROOTED"
+
+echo "[1/4] Descargando genoma de referencia DENV-3 (NC_001475.2) desde NCBI..."
+curl -s "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=nuccore&id=NC_001475.2&rettype=fasta&retmode=text" > "$REF_FASTA"
+
+echo "[2/4] Concatenando outgroup con la submuestra PAST (n = 200)..."
+cat "$REF_FASTA" "$SUBMUESTRA" > "$COMBINED"
+
+echo "[3/4] Ejecutando alineamiento múltiple con MAFFT..."
+mafft --auto --thread -1 "$COMBINED" > "$ALIGNED"
+
+echo "[4/4] Ejecutando inferencia filogenética ML enraizada con IQ-TREE..."
+OUTGROUP_ID=$(head -n 1 "$ALIGNED" | sed 's/^>//' | awk '{print $1}')
+
+iqtree -s "$ALIGNED" \
+       -m MFP \
+       -bb 1000 \
+       -alrt 1000 \
+       -o "$OUTGROUP_ID" \
+       -nt AUTO \
+       -pre "$PREFIX"
+
+echo "Pipeline completado. Árbol generado en: ${PREFIX}.treefile"
+
+
+# ==============================================================================
+# Script 04: Generación de capas de anotación filogeográfica para iTOL
+# ==============================================================================
+library(tidyverse)
+
+df <- read_csv("DENV3_PAST_ready.csv")
+
+# Paletas de colores consistentes con la figura final
+colores_pais <- c(
+  "Brazil"       = "#E16A86",
+  "Colombia"     = "#C59100",
+  "Ecuador"      = "#50A315",
+  "FrenchGuiana" = "#00AD9A",
+  "Paraguay"     = "#009ADE",
+  "Peru"         = "#C86DD7"
+)
+
+colores_linaje <- c(
+  "3III_B.3.1" = "#F28E98",
+  "3III_B.3.2" = "#88C46C",
+  "3III_C.1"   = "#72B4E8"
+)
+
+# 1. Franja exterior de País (DATASET_COLORSTRIP)
+header_pais <- c(
+  "DATASET_COLORSTRIP",
+  "SEPARATOR TAB",
+  "DATASET_LABEL\tPaís",
+  "COLOR\t#000000",
+  "STRIP_WIDTH\t40",
+  "MARGIN\t5",
+  "DATA"
+)
+data_pais <- paste(df$Clean_ID, colores_pais[df$Country], df$Country, sep = "\t")
+writeLines(c(header_pais, data_pais), "iTOL_franja_PAIS.txt")
+
+# 2. Franja de Linaje (DATASET_COLORSTRIP)
+header_linaje <- c(
+  "DATASET_COLORSTRIP",
+  "SEPARATOR TAB",
+  "DATASET_LABEL\tLinaje",
+  "COLOR\t#000000",
+  "STRIP_WIDTH\t40",
+  "MARGIN\t5",
+  "DATA"
+)
+data_linaje <- paste(df$Clean_ID, colores_linaje[df$Lineage], df$Lineage, sep = "\t")
+writeLines(c(header_linaje, data_linaje), "iTOL_franja_LINAJE.txt")
+
+# 3. Color de etiquetas terminales por País (TREE_COLORS)
+header_texto <- c(
+  "TREE_COLORS",
+  "SEPARATOR TAB",
+  "DATA"
+)
+data_texto <- paste(df$Clean_ID, "label", colores_pais[df$Country], "normal", "1", sep = "\t")
+writeLines(c(header_texto, data_texto), "iTOL_texto_PAIS.txt")
+
+cat("Archivos iTOL generados correctamente.\n")
+
+
+| `01_geocodificacion_curaduria.R` | Curaduría de registros GISAID y geocodificación (Photon / ArcGIS) |
+| `02_submuestreo_PAST.R` | Submuestreo espacio-temporal balanceado ($n = 200$) mediante LCUBE |
+| `03_pipeline_filogenia.sh` | Descarga de referencia `NC_001475.2`, alineamiento MAFFT e inferencia IQ-TREE |
+| `04_generar_anotaciones_iTOL.R` | Generación automática de capas `DATASET_COLORSTRIP` y `TREE_COLORS` para iTOL |
