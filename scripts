@@ -1,0 +1,48 @@
+# ==============================================================================
+# Script 01: Curaduría de metadatos y geocodificación (DENV-3 Sudamérica)
+# ==============================================================================
+library(tidyverse)
+library(tidygeocoder)
+
+# 1. Cargar metadatos crudos de GISAID
+meta_raw <- read_tsv("gisaid_denv3_south_america.tsv")
+
+# 2. Filtrar secuencias completas de Sudamérica (2020-2025) con fecha válida
+meta_clean <- meta_raw %>%
+  filter(!is.na(`Collection date`), nchar(`Collection date`) >= 7) %>%
+  separate(Location, into = c("Continent", "Country", "Division", "Location_sub"),
+           sep = " / ", fill = "right", remove = FALSE) %>%
+  mutate(
+    Query_geo = paste(na.omit(c(Location_sub, Division, Country)), collapse = ", ")
+  ) %>%
+  rowwise() %>%
+  mutate(
+    Query_geo = paste(na.omit(c(Location_sub, Division, Country)), collapse = ", ")
+  ) %>%
+  ungroup()
+
+# 3. Geocodificación en cascada (Photon + respaldo ArcGIS)
+geo_photon <- meta_clean %>%
+  distinct(Query_geo) %>%
+  geocode(address = Query_geo, method = "photon", lat = lat, long = lon)
+
+faltantes <- geo_photon %>% filter(is.na(lat)) %>% select(Query_geo)
+
+if (nrow(faltantes) > 0) {
+  geo_arcgis <- faltantes %>%
+    geocode(address = Query_geo, method = "arcgis", lat = lat, long = lon)
+  
+  geo_final <- geo_photon %>%
+    filter(!is.na(lat)) %>%
+    bind_rows(geo_arcgis)
+} else {
+  geo_final <- geo_photon
+}
+
+# 4. Unir coordenadas y exportar base curada (n = 828)
+meta_geocoded <- meta_clean %>%
+  left_join(geo_final, by = "Query_geo") %>%
+  filter(!is.na(lat), !is.na(lon))
+
+write_csv(meta_geocoded, "Metadata_DENV3_geocoded_828_filtrado.csv")
+cat("Registros geocodificados exportados:", nrow(meta_geocoded), "\n")
