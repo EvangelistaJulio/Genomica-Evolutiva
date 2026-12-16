@@ -1,6 +1,6 @@
 # Genomica-Evolutiva
 
-# Análisis Filogenético de DENV-3 en Sudamérica (2020–2025)
+# Análisis Filogenético de DENV-3 en Sudamérica (2020–2025) y el contexto epidemiológico 
 
 > ⚠️ **Nota importante**
 > Por políticas de acceso de datos de **GISAID**, las secuencias nucleotídicas crudas (`.fasta`) no se redistribuyen públicamente en este repositorio. Se incluyen los identificadores de acceso (`EPI_ISL`), metadatos geocodificados, el árbol filogenético enraizado (`.treefile`) y las plantillas de anotación para reproducir la visualización en **iTOL**.
