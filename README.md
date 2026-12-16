@@ -86,6 +86,10 @@ El pipeline ejecuta los siguientes pasos secuenciales:
 
 <img width="1890" height="1004" alt="DENGUE virus-3" src="https://github.com/user-attachments/assets/0971a0a1-a4e4-44e5-9f17-5d0acecc8128" />
 
+<p align="center">
+  <img src="https://raw.githubusercontent.com/EvangelistaJulio/Genomica-Evolutiva/main/DENGUE.virus-3.png" alt="Árbol Rectangular DENV-3" width="48%">
+  <img src="https://raw.githubusercontent.com/EvangelistaJulio/Genomica-Evolutiva/main/DENV3_circular.png" alt="Árbol Circular DENV-3" width="48%">
+</p>
 
 ---
 
